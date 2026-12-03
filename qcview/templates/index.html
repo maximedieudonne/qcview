@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>__TITLE__</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0d1117;color:#c9d1d9;font-family:'Segoe UI',Arial,sans-serif;font-size:13px;overflow:hidden}
+#app{display:grid;grid-template-columns:180px 240px 1fr;grid-template-rows:40px 1fr;height:100vh}
+
+/* ── Header ── */
+#hdr{grid-column:1/-1;background:#161b22;border-bottom:1px solid #30363d;display:flex;align-items:center;gap:12px;padding:0 14px}
+#hdr h1{font-size:14px;font-weight:700;color:#78afd4;letter-spacing:.4px}
+.hdr-meta{font-size:11px;color:#6e7681}
+#hdr-status{margin-left:auto;font-size:11px}
+
+/* ── Sidebar (col 1) ── */
+#sidebar{background:#161b22;border-right:1px solid #30363d;overflow-y:auto;padding:6px 0}
+.sb-label{padding:7px 12px 3px;font-size:10px;color:#6e7681;text-transform:uppercase;letter-spacing:.8px}
+.sub-item{padding:5px 12px;cursor:pointer;color:#8b949e;font-size:12px;border-left:3px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .1s}
+.sub-item:hover,.sub-item.active{background:#1c2128;color:#c9d1d9}
+.sub-item.active{color:#78afd4;border-left-color:#78afd4;font-weight:600}
+.ses-item{padding:3px 12px 3px 24px;cursor:pointer;color:#6e7681;font-size:11px;border-left:3px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ses-item:hover,.ses-item.active{background:#1c2128;color:#c9d1d9}
+.ses-item.active{color:#a5d6a7;border-left-color:#a5d6a7}
+.sb-nav-item{padding:5px 12px;cursor:pointer;color:#8b949e;font-size:12px;border-left:3px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .1s}
+.sb-nav-item:hover,.sb-nav-item.active{background:#1c2128;color:#c9d1d9}
+.sb-nav-item.active{color:#e3b341;border-left-color:#e3b341;font-weight:600}
+.sb-sep{border-top:1px solid #21262d;margin:4px 0}
+
+/* ── CSV Panel (spans col 2-3) ── */
+#csv-panel{display:none;grid-column:2/-1;grid-row:2;background:#0d1117;overflow:hidden;flex-direction:column}
+#csv-panel.visible{display:flex}
+#csv-toolbar{padding:6px 14px;background:#161b22;border-bottom:1px solid #30363d;display:flex;align-items:center;gap:8px;flex-shrink:0}
+#csv-filter{flex:1;background:#21262d;border:1px solid #30363d;border-radius:4px;color:#c9d1d9;font-size:11px;padding:3px 8px;outline:none}
+#csv-filter:focus{border-color:#58a6ff}
+#csv-close{padding:3px 10px;border-radius:3px;border:1px solid #30363d;cursor:pointer;font-size:11px;background:#21262d;color:#8b949e}
+#csv-close:hover{background:#30363d;color:#c9d1d9}
+#csv-table-wrap{flex:1;overflow:auto;padding:8px 14px}
+#csv-table{border-collapse:collapse;font-size:11px;width:100%;font-family:'Courier New',monospace}
+#csv-table th{background:#161b22;color:#78afd4;padding:4px 10px;text-align:left;border-bottom:2px solid #30363d;position:sticky;top:0;font-size:10px;text-transform:uppercase;letter-spacing:.5px}
+#csv-table td{padding:3px 10px;border-bottom:1px solid #21262d;color:#c9d1d9;white-space:nowrap}
+#csv-table tr:hover td{background:#1c2128}
+.csv-status-pass{color:#2ea043;font-weight:600}
+.csv-status-fail{color:#da3633;font-weight:600}
+
+/* ── Tree (col 2) ── */
+#tree-panel{background:#0d1117;border-right:1px solid #30363d;overflow-y:auto;padding:6px 0}
+.tree-step{user-select:none}
+.tree-step-hdr{display:flex;align-items:center;gap:5px;padding:6px 8px 4px;cursor:pointer;font-size:11px;font-weight:700;color:#78afd4;border-top:1px solid #21262d}
+.tree-step-hdr:first-child{border-top:none}
+.tree-step-bullet{color:#484f58;font-size:12px;flex-shrink:0;line-height:1}
+.tree-step-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tree-step-status{width:8px;height:8px;border-radius:50%;flex-shrink:0;border:1px solid #484f58}
+.tree-step-status.s-pass{background:#2ea043;border-color:#2ea043}
+.tree-step-status.s-fail{background:#da3633;border-color:#da3633}
+.tree-step-arrow{font-size:9px;color:#6e7681;transition:transform .15s;flex-shrink:0}
+.tree-step-arrow.open{transform:rotate(90deg)}
+.tree-step-body{display:none}
+.tree-step-body.open{display:block}
+.tree-check-item{display:flex;align-items:center;padding:3px 8px 3px 22px;cursor:pointer;font-size:11px;color:#6e7681;gap:5px;border-left:3px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tree-check-item:hover{background:#21262d;color:#c9d1d9}
+.tree-check-item.active{background:#1c2128;color:#78afd4;border-left-color:#78afd4}
+
+/* ── Viewer (col 3) ── */
+#viewer{display:flex;flex-direction:column;overflow:hidden;background:#0d1117}
+
+#view-bar{padding:5px 14px;background:#161b22;border-bottom:1px solid #30363d;display:flex;align-items:center;gap:8px;flex-shrink:0;min-height:32px}
+#view-title{font-size:12px;color:#c9d1d9;font-weight:500;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#view-badge{font-size:10px;padding:1px 7px;border-radius:10px;font-weight:600;flex-shrink:0}
+.badge-pass{background:#238636;color:#aff5b4}
+.badge-fail{background:#6e0e0e;color:#ffa198}
+.badge-none{display:none}
+
+#ctrl-bar{padding:5px 14px;background:#161b22;border-bottom:1px solid #21262d;display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex-shrink:0}
+.ctrl-sep{width:1px;height:18px;background:#30363d;flex-shrink:0;margin:0 2px}
+
+/* QC buttons */
+.qc-btn{padding:3px 12px;border-radius:4px;border:1px solid;cursor:pointer;font-size:11px;font-weight:600;transition:opacity .15s}
+#btn-pass{background:#238636;border-color:#2ea043;color:#fff}
+#btn-fail{background:#6e0e0e;border-color:#da3633;color:#fff}
+.qc-btn:hover{opacity:.82}
+.qc-btn.active-pass{box-shadow:0 0 0 2px #2ea043}
+.qc-btn.active-fail{box-shadow:0 0 0 2px #da3633}
+
+/* Axis buttons */
+.ax-btn{padding:2px 9px;border-radius:3px;border:1px solid #30363d;cursor:pointer;font-size:11px;background:#21262d;color:#8b949e;transition:background .1s}
+.ax-btn:hover{background:#30363d;color:#c9d1d9}
+.ax-btn.active{background:#1f6feb;border-color:#58a6ff;color:#fff}
+.ax-btn:disabled{opacity:.35;cursor:default}
+#ax-btns{display:flex;gap:3px}
+
+/* Compare buttons */
+.ctrl-btn{padding:3px 10px;border-radius:3px;border:1px solid #30363d;cursor:pointer;font-size:11px;background:#21262d;color:#8b949e}
+.ctrl-btn:hover{background:#30363d;color:#c9d1d9}
+.ctrl-btn.active{background:#1c4e99;border-color:#58a6ff;color:#c9d1d9}
+.ctrl-btn-active{background:#1c4e99;border-color:#58a6ff;color:#c9d1d9}
+#btn-meth-compare{display:none}
+#meth-overlay-row{display:none;align-items:center;gap:6px;padding:3px 14px;background:#161b22;border-bottom:1px solid #21262d;flex-shrink:0}
+#meth-overlay-row label{font-size:11px;color:#8b949e;display:flex;align-items:center;gap:5px;cursor:pointer}
+#alpha-slider{width:100px;accent-color:#78afd4;cursor:pointer}
+#alpha-val{font-size:10px;color:#6e7681;min-width:28px}
+
+/* Comment + nav */
+#comment-input{flex:1;min-width:80px;background:#21262d;border:1px solid #30363d;border-radius:4px;color:#c9d1d9;font-size:11px;padding:2px 7px;outline:none}
+#comment-input:focus{border-color:#58a6ff}
+#ctrl-nav{font-size:10px;color:#484f58;flex-shrink:0;margin-left:auto}
+
+/* Image area */
+#view-area{flex:1;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:6px;min-height:0}
+#single-wrapper{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+#main-img{max-width:100%;max-height:100%;object-fit:contain}
+
+/* Session comparison (top / bottom) */
+#cmp-ses-wrapper{width:100%;height:100%;display:none;flex-direction:column;gap:4px}
+.cmp-ses-row{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+.cmp-ses-lbl{font-size:10px;color:#6e7681;padding:0 2px 1px;flex-shrink:0}
+.cmp-ses-img{max-width:100%;max-height:100%;object-fit:contain;flex:1;min-height:0}
+.cmp-ses-plot{width:100%;height:100%;color:#6e7681;font-size:11px}
+
+/* Method comparison - side-by-side */
+#cmp-meth-sb-wrapper{width:100%;height:100%;display:none;flex-direction:row;gap:6px}
+.cmp-meth-col{display:flex;flex-direction:column;flex:1;min-width:0;overflow:hidden;align-items:center}
+.cmp-meth-lbl{font-size:10px;color:#a5d6a7;padding:0 2px 2px;flex-shrink:0;font-weight:600}
+.cmp-meth-img{max-width:100%;max-height:100%;object-fit:contain;flex:1;min-height:0}
+
+/* Method comparison - overlay */
+#cmp-meth-ov-wrapper{position:relative;width:100%;height:100%;display:none;align-items:center;justify-content:center}
+#ov-img-base{max-width:100%;max-height:100%;object-fit:contain;position:relative}
+#ov-img-top{max-width:100%;max-height:100%;object-fit:contain;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+
+/* Frames slider (profil Tx/Ty par volume) */
+#frames-wrapper{width:100%;height:100%;display:none;flex-direction:column;align-items:center;gap:4px}
+#frames-ctrl{display:flex;align-items:center;gap:8px;flex-shrink:0;padding:4px 8px;background:#161b22;border-radius:4px}
+#vol-slider{flex:1;min-width:180px;accent-color:#4c8fd6;cursor:pointer}
+#vol-label{color:#c9d1d9;font-size:11px;font-family:monospace;min-width:90px;text-align:center}
+.vol-nav-btn{background:#21262d;border:1px solid #30363d;color:#c9d1d9;border-radius:3px;padding:2px 8px;cursor:pointer;font-size:12px}
+.vol-nav-btn:hover{background:#30363d}
+#frames-img{max-width:100%;max-height:calc(100% - 40px);object-fit:contain}
+
+/* Description bar */
+#desc-bar{flex-shrink:0;border-top:1px solid #21262d;padding:8px 16px 10px;background:#0d1117;display:none;max-height:160px;overflow-y:auto}
+#desc-text{font-size:11.5px;color:#adbac7;line-height:1.65;white-space:normal;font-family:'Segoe UI',Arial,sans-serif}
+#desc-text .desc-kw{color:#78afd4;font-weight:600}
+#desc-text .desc-ref{color:#6e7681;font-style:italic}
+
+/* Scrollbars */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:#0d1117}
+::-webkit-scrollbar-thumb{background:#30363d;border-radius:3px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hdr">
+    <h1>__TITLE__</h1>
+    <span class="hdr-meta" id="hdr-date"></span>
+    <span class="hdr-meta" id="hdr-summary"></span>
+    <span id="hdr-status"></span>
+  </div>
+
+  <!-- Col 1 - Subjects -->
+  <div id="sidebar">
+    <div class="sb-nav-item" id="sb-nav-qcstatus">QC Status</div>
+    <div class="sb-sep"></div>
+    <div class="sb-label">Sujets</div>
+    <div id="sub-list"></div>
+  </div>
+
+  <!-- CSV Panel (spans col 2-3 when active) -->
+  <div id="csv-panel">
+    <div id="csv-toolbar">
+      <span style="font-size:11px;color:#6e7681;flex-shrink:0">QC_status.csv</span>
+      <input type="text" id="csv-filter" placeholder="Filtrer…">
+      <button id="csv-close">✕ Fermer</button>
+    </div>
+    <div id="csv-table-wrap">
+      <table id="csv-table">
+        <thead id="csv-thead"></thead>
+        <tbody id="csv-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Col 2 - Tree (step → check) -->
+  <div id="tree-panel" tabindex="0">
+    <div id="tree"></div>
+  </div>
+
+  <!-- Col 3 - Viewer -->
+  <div id="viewer">
+    <div id="view-bar">
+      <span id="view-title">← Sélectionner un check</span>
+      <span id="view-badge" class="badge-none"></span>
+    </div>
+
+    <div id="ctrl-bar">
+      <!-- Pass / Fail (step-level) -->
+      <button id="btn-pass" class="qc-btn">✓ Pass</button>
+      <button id="btn-fail" class="qc-btn">✗ Fail</button>
+      <input type="text" id="comment-input" placeholder="Commentaire…">
+      <div class="ctrl-sep"></div>
+      <!-- Axis buttons (populated dynamically) -->
+      <div id="ax-btns"></div>
+      <div class="ctrl-sep"></div>
+      <!-- Compare buttons -->
+      <label class="ctrl-btn" id="btn-cmp-ses" style="cursor:pointer;display:flex;align-items:center;gap:5px">
+        <input type="checkbox" id="compare-ses" style="cursor:pointer;accent-color:#78afd4"> Sessions
+      </label>
+      <button id="btn-meth-compare" class="ctrl-btn">⊕ Méthodes</button>
+      <span id="ctrl-nav">↑↓ check  ←→ axe</span>
+    </div>
+
+    <!-- Overlay controls (shown only in overlay method compare mode) -->
+    <div id="meth-overlay-row">
+      <label><input type="checkbox" id="ov-toggle"> Overlay</label>
+      <input type="range" id="alpha-slider" min="0" max="1" step="0.05" value="0.5">
+      <span id="alpha-val">0.50</span>
+    </div>
+
+    <div id="view-area">
+      <!-- Single image / plot -->
+      <div id="single-wrapper">
+        <img id="main-img" src="" alt="" style="display:none">
+      </div>
+      <!-- Session compare (top / bottom) -->
+      <div id="cmp-ses-wrapper">
+        <div class="cmp-ses-row">
+          <div class="cmp-ses-lbl" id="cmp-ses-lbl-a"></div>
+          <img class="cmp-ses-img" id="cmp-ses-img-a" src="" alt="">
+          <div class="cmp-ses-plot" id="cmp-ses-plot-a" style="display:none"></div>
+        </div>
+        <div class="cmp-ses-row">
+          <div class="cmp-ses-lbl" id="cmp-ses-lbl-b"></div>
+          <img class="cmp-ses-img" id="cmp-ses-img-b" src="" alt="">
+          <div class="cmp-ses-plot" id="cmp-ses-plot-b" style="display:none"></div>
+        </div>
+      </div>
+      <!-- Method compare - side-by-side -->
+      <div id="cmp-meth-sb-wrapper"></div>
+      <!-- Method compare - overlay -->
+      <div id="cmp-meth-ov-wrapper">
+        <img id="ov-img-base" src="" alt="">
+        <img id="ov-img-top" src="" alt="" style="opacity:0.5">
+      </div>
+      <!-- Frames slider (profil Tx/Ty par volume) -->
+      <div id="frames-wrapper">
+        <div id="frames-ctrl">
+          <button class="vol-nav-btn" id="vol-prev">&#9664;</button>
+          <span id="vol-label">vol 0000 / 0000</span>
+          <input type="range" id="vol-slider" min="0" max="0" step="1" value="0">
+          <button class="vol-nav-btn" id="vol-next">&#9654;</button>
+        </div>
+        <img id="frames-img" src="" alt="">
+      </div>
+    </div>
+
+    <div id="desc-bar">
+      <span id="desc-text"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ────────────────────────────────────────────────────────────────────
+const S = {
+  sub: null, ses: null, run: null,
+  stepKey: null, checkKey: null,
+  ax: 'axial',
+  cmpSes: false,
+  cmpMeth: false,
+  cmpOverlay: false,
+  cmpAlpha: 0.5,
+  data: {},    // {sub: {sessions:[...], ses: [steps]}}
+  status: {},  // {"sub|ses|step_key": {status, comment, timestamp}}
+  flat: [],    // [{stepKey, checkKey, stepLabel, checkLabel, color}]
+  flatIdx: -1,
+};
+
+// ── Boot ─────────────────────────────────────────────────────────────────────
+(async function init() {
+  document.getElementById('hdr-date').textContent =
+    new Date().toLocaleDateString('fr-FR', {day:'2-digit',month:'short',year:'numeric'});
+
+  const [data, status] = window._QC
+    ? [window._QC.data, JSON.parse(localStorage.getItem('qcview_status') || '{}')]
+    : await Promise.all([
+        fetch('/api/data').then(r => r.json()),
+        fetch('/api/qc').then(r => r.json()),
+      ]);
+  S.data = data;
+  S.status = status;
+
+  const subs = Object.keys(data).filter(k => k.startsWith('sub-')).sort();
+  const nSes = subs.reduce((a,s) => a + (data[s].sessions||[]).length, 0);
+  document.getElementById('hdr-summary').textContent =
+    subs.length + ' sujet' + (subs.length>1?'s':'') + '  ·  ' +
+    nSes + ' session' + (nSes>1?'s':'');
+
+  buildSidebar(subs);
+  if (subs.length > 0) {
+    const firstSes = (data[subs[0]].sessions || [])[0];
+    selectSubSes(subs[0], firstSes);
+  }
+
+  // Keyboard navigation
+  document.addEventListener('keydown', onKey);
+
+  // Compare sessions toggle
+  document.getElementById('compare-ses').addEventListener('change', e => {
+    S.cmpSes = e.target.checked;
+    if (S.cmpSes) { S.cmpMeth = false; updateMethCompareBtn(); }
+    renderViewer();
+  });
+
+  // Method compare toggle
+  document.getElementById('btn-meth-compare').addEventListener('click', () => {
+    S.cmpMeth = !S.cmpMeth;
+    if (S.cmpMeth) { S.cmpSes = false; document.getElementById('compare-ses').checked = false; }
+    updateMethCompareBtn();
+    renderViewer();
+  });
+
+  // Overlay toggle
+  document.getElementById('ov-toggle').addEventListener('change', e => {
+    S.cmpOverlay = e.target.checked;
+    renderViewer();
+  });
+
+  // Alpha slider
+  document.getElementById('alpha-slider').addEventListener('input', e => {
+    S.cmpAlpha = parseFloat(e.target.value);
+    document.getElementById('alpha-val').textContent = S.cmpAlpha.toFixed(2);
+    document.getElementById('ov-img-top').style.opacity = S.cmpAlpha;
+  });
+
+  // QC buttons
+  document.getElementById('btn-pass').addEventListener('click', () => submitQC('pass'));
+  document.getElementById('btn-fail').addEventListener('click', () => submitQC('fail'));
+
+  // Sidebar nav item (QC Status → CSV panel)
+  document.getElementById('sb-nav-qcstatus').addEventListener('click', () => openCSVPanel('sb-nav-qcstatus'));
+  document.getElementById('csv-close').addEventListener('click', hideCSVPanel);
+  document.getElementById('csv-filter').addEventListener('input', () => renderCSVTable(_csvRows || []));
+
+  // Comment auto-save
+  const ci = document.getElementById('comment-input');
+  const saveComment = () => {
+    if (!S.stepKey) return;
+    const existing = S.status[statusKey(S.stepKey)];
+    if (!existing) return;
+    if (ci.value.trim() === (existing.comment || '').trim()) return;
+    submitQC(existing.status);
+  };
+  ci.addEventListener('blur', saveComment);
+  ci.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveComment(); ci.blur(); } });
+})();
+
+// ── Sidebar ──────────────────────────────────────────────────────────────────
+function buildSidebar(subs) {
+  const el = document.getElementById('sub-list');
+  subs.forEach(sub => {
+    const sessions = S.data[sub].sessions || [];
+    const sd = mk('div', 'sub-item', sub.replace('sub-', ''));
+    sd.dataset.sub = sub;
+    sd.addEventListener('click', () => selectSubSes(sub, sessions[0]));
+    el.appendChild(sd);
+    sessions.forEach(ses => {
+      const se = mk('div', 'ses-item', ses.replace('ses-', ''));
+      se.dataset.sub = sub; se.dataset.ses = ses;
+      se.addEventListener('click', e => { e.stopPropagation(); selectSubSes(sub, ses); });
+      el.appendChild(se);
+    });
+  });
+}
+
+function refreshSidebar() {
+  document.querySelectorAll('.sub-item').forEach(el =>
+    el.classList.toggle('active', el.dataset.sub === S.sub));
+  document.querySelectorAll('.ses-item').forEach(el =>
+    el.classList.toggle('active', el.dataset.sub === S.sub && el.dataset.ses === S.ses));
+}
+
+// ── Tree ─────────────────────────────────────────────────────────────────────
+function buildTree() {
+  const el = document.getElementById('tree');
+  el.innerHTML = '';
+  S.flat = [];
+  const steps = (S.data[S.sub] || {})[S.ses] || [];
+
+  steps.forEach(step => {
+    const stepDiv = mk('div', 'tree-step');
+
+    // Step header
+    const stepHdr = mk('div', 'tree-step-hdr');
+    const bullet = mk('span', 'tree-step-bullet', '•');
+    const label = mk('span', 'tree-step-label', step.label);
+    const statusDot = mk('span', 'tree-step-status');
+    statusDot.dataset.stepKey = step.key;
+    const arrow = mk('span', 'tree-step-arrow open', '▶');
+
+    stepHdr.appendChild(bullet);
+    stepHdr.appendChild(label);
+    stepHdr.appendChild(statusDot);
+    stepHdr.appendChild(arrow);
+    stepHdr.addEventListener('click', () => {
+      const body = stepDiv.querySelector('.tree-step-body');
+      const open = body.classList.toggle('open');
+      arrow.classList.toggle('open', open);
+    });
+    stepDiv.appendChild(stepHdr);
+
+    // Step body: one item per check
+    const stepBody = mk('div', 'tree-step-body open');
+    (step.checks || []).forEach(check => {
+      const flatIndex = S.flat.length;
+      // Extract run-XX from any image path in this check
+      const _anyPath = check.item?.path
+        || Object.values(check.images || {})[0]?.path
+        || Object.values(Object.values(check.images_by_method || {})[0] || {})[0]?.path
+        || '';
+      const _runMatch = _anyPath.match(/_(run-\d+)_/);
+      S.flat.push({
+        stepKey: step.key, checkKey: check.key,
+        stepLabel: step.label, checkLabel: check.label,
+        color: step.color,
+        run: _runMatch ? _runMatch[1] : null,
+      });
+
+      const row = mk('div', 'tree-check-item', check.label);
+      row.dataset.flatIdx = flatIndex;
+      row.addEventListener('click', () => selectByFlatIdx(flatIndex));
+      stepBody.appendChild(row);
+    });
+    stepDiv.appendChild(stepBody);
+    el.appendChild(stepDiv);
+  });
+
+  refreshTreeStatusDots();
+}
+
+function refreshTreeStatusDots() {
+  document.querySelectorAll('.tree-step-status[data-step-key]').forEach(dot => {
+    const sk = dot.dataset.stepKey;
+    const val = S.status[statusKey(sk)];
+    dot.className = 'tree-step-status' + (val ? (val.status === 'pass' ? ' s-pass' : ' s-fail') : '');
+  });
+}
+
+// ── Selection ─────────────────────────────────────────────────────────────────
+function selectSubSes(sub, ses) {
+  S.sub = sub; S.ses = ses;
+  refreshSidebar();
+  buildTree();
+  if (S.flat.length > 0) selectByFlatIdx(0);
+  else clearViewer();
+}
+
+function selectByFlatIdx(idx) {
+  if (idx < 0 || idx >= S.flat.length) return;
+  S.flatIdx = idx;
+  const item = S.flat[idx];
+  S.stepKey  = item.stepKey;
+  S.checkKey = item.checkKey;
+  S.run      = item.run || null;
+
+  document.querySelectorAll('.tree-check-item').forEach(el =>
+    el.classList.toggle('active', parseInt(el.dataset.flatIdx) === idx));
+
+  const activeEl = document.querySelector('.tree-check-item.active');
+  if (activeEl) activeEl.scrollIntoView({block: 'nearest'});
+
+  // Auto-select first available axis for this check
+  const check = getCheck(S.sub, S.ses, S.stepKey, S.checkKey);
+  if (check && (!check.is_plot || check.is_html) && check.axes.length > 0) {
+    if (!check.axes.includes(S.ax)) S.ax = check.axes[0];
+  }
+
+  renderViewer();
+}
+
+function statusKey(stepKey) {
+  return `${S.sub}|${S.ses}|${stepKey}`;
+}
+
+// ── Data helpers ──────────────────────────────────────────────────────────────
+function getCheck(sub, ses, stepKey, checkKey) {
+  const steps = (S.data[sub]||{})[ses] || [];
+  for (const step of steps) {
+    if (step.key === stepKey) {
+      for (const check of step.checks || []) {
+        if (check.key === checkKey) return check;
+      }
+    }
+  }
+  return null;
+}
+
+function imgSrc(path) {
+  return window._QC ? path : '/files/' + path;
+}
+
+function getImagePath(check, ax, meth) {
+  if (!check) return null;
+  if (check.is_plot) return check.item ? check.item.path : null;
+  if (check.has_methods && meth) {
+    return ((check.images_by_method||{})[meth]||{})[ax]?.path || null;
+  }
+  return (check.images||{})[ax]?.path || null;
+}
+
+// ── Viewer ────────────────────────────────────────────────────────────────────
+async function renderViewer() {
+  const item = S.flat[S.flatIdx];
+  if (!item) return;
+
+  // Title
+  document.getElementById('view-title').textContent =
+    item.stepLabel + '  /  ' + item.checkLabel;
+
+  // Step-level pass/fail state
+  const val = S.status[statusKey(S.stepKey)];
+  document.getElementById('comment-input').value = val ? (val.comment || '') : '';
+  document.getElementById('btn-pass').className = 'qc-btn' + (val&&val.status==='pass' ? ' active-pass' : '');
+  document.getElementById('btn-fail').className = 'qc-btn' + (val&&val.status==='fail' ? ' active-fail' : '');
+  updateStatusBadge();
+
+  // Axis buttons
+  const check = getCheck(S.sub, S.ses, S.stepKey, S.checkKey);
+  updateAxButtons(check);
+
+  // Method compare button visibility
+  const hasMeth = check?.has_methods || false;
+  document.getElementById('btn-meth-compare').style.display = hasMeth ? '' : 'none';
+  if (!hasMeth && S.cmpMeth) {
+    S.cmpMeth = false;
+    updateMethCompareBtn();
+  }
+
+  // Overlay row visibility
+  const showOvRow = S.cmpMeth && hasMeth;
+  document.getElementById('meth-overlay-row').style.display = showOvRow ? 'flex' : 'none';
+
+  // Render
+  if (S.cmpSes) {
+    await renderCompareSessions(check);
+  } else if (S.cmpMeth && hasMeth) {
+    await renderCompareMethods(check);
+  } else {
+    await renderSingle(check);
+  }
+
+  updateDescBar(check);
+}
+
+async function renderSingle(check) {
+  if (check?.is_frames) { renderFrames(check); return; }
+
+  // Page HTML interactive (iframe)
+  if (check?.is_html) {
+    showWrapper('single');
+    const img = document.getElementById('main-img');
+    let iframeEl = document.getElementById('html-iframe');
+    if (!iframeEl) {
+      iframeEl = document.createElement('iframe');
+      iframeEl.id = 'html-iframe';
+      iframeEl.style.cssText = 'width:100%;height:80vh;border:none;border-radius:4px;background:#111;';
+      img.parentNode.insertBefore(iframeEl, img);
+    }
+    img.style.display = 'none';
+    iframeEl.style.display = 'block';
+    // Choisir la page selon l'axe courant
+    let htmlPath = null;
+    if (check.html_by_ax) {
+      htmlPath = (check.html_by_ax[S.ax] || Object.values(check.html_by_ax)[0])?.path;
+    } else if (check.item?.path) {
+      htmlPath = check.item.path;
+    }
+    if (htmlPath) iframeEl.src = imgSrc(htmlPath);
+    return;
+  }
+
+  // Masquer l'iframe en quittant un contrôle HTML
+  const existingIframe = document.getElementById('html-iframe');
+  if (existingIframe) existingIframe.style.display = 'none';
+
+  showWrapper('single');
+  const img = document.getElementById('main-img');
+  if (!check) { img.style.display = 'none'; return; }
+
+  const path = getImagePath(check, S.ax, check.methods?.[0]);
+  img.style.display = 'block';
+  img.src = path ? imgSrc(path) : '';
+  img.alt = path ? '' : 'Image non disponible';
+}
+
+async function renderCompareSessions(check) {
+  showWrapper('cmp-ses');
+  const sessions = S.data[S.sub].sessions || [];
+  const ses2 = sessions.find(s => s !== S.ses) || S.ses;
+
+  await renderCmpSesRow('a', S.ses, check);
+  await renderCmpSesRow('b', ses2, check);
+}
+
+async function renderCmpSesRow(side, ses, check) {
+  document.getElementById(`cmp-ses-lbl-${side}`).textContent = ses;
+  const imgEl = document.getElementById(`cmp-ses-img-${side}`);
+  const plotEl = document.getElementById(`cmp-ses-plot-${side}`);
+
+  const otherCheck = getCheck(S.sub, ses, S.stepKey, S.checkKey);
+
+  if (!otherCheck || otherCheck.is_html || otherCheck.is_frames) {
+    imgEl.style.display = 'none';
+    plotEl.style.display = 'block';
+    plotEl.textContent = 'Non disponible pour ' + ses;
+    return;
+  }
+
+  const path = getImagePath(otherCheck, S.ax, otherCheck.methods?.[0]);
+  imgEl.style.display = 'block';
+  plotEl.style.display = 'none';
+  imgEl.src = path ? imgSrc(path) : '';
+  imgEl.alt = path ? '' : 'Non disponible';
+}
+
+async function renderCompareMethods(check) {
+  if (S.cmpOverlay) {
+    await renderMethodOverlay(check);
+  } else {
+    await renderMethodSideBySide(check);
+  }
+}
+
+async function renderMethodSideBySide(check) {
+  showWrapper('cmp-meth-sb');
+  const wrapper = document.getElementById('cmp-meth-sb-wrapper');
+  wrapper.innerHTML = '';
+  (check.methods || []).forEach(meth => {
+    const col = mk('div', 'cmp-meth-col');
+    const lbl = mk('div', 'cmp-meth-lbl', meth);
+    const path = getImagePath(check, S.ax, meth);
+    const img = mk('img', 'cmp-meth-img');
+    img.src = path ? imgSrc(path) : '';
+    img.alt = meth;
+    col.appendChild(lbl);
+    col.appendChild(img);
+    wrapper.appendChild(col);
+  });
+}
+
+async function renderMethodOverlay(check) {
+  showWrapper('cmp-meth-ov');
+  const methods = check.methods || [];
+  const pathBase = getImagePath(check, S.ax, methods[0]);
+  const pathTop  = getImagePath(check, S.ax, methods[1]);
+  const base = document.getElementById('ov-img-base');
+  const top  = document.getElementById('ov-img-top');
+  base.src = pathBase ? imgSrc(pathBase) : '';
+  top.src  = pathTop  ? imgSrc(pathTop)  : '';
+  top.style.opacity = S.cmpAlpha;
+
+  // Sync dimensions after load
+  base.onload = () => {
+    top.style.width  = base.offsetWidth  + 'px';
+    top.style.height = base.offsetHeight + 'px';
+  };
+}
+
+function showWrapper(mode) {
+  const ids = ['single-wrapper', 'cmp-ses-wrapper', 'cmp-meth-sb-wrapper', 'cmp-meth-ov-wrapper', 'frames-wrapper'];
+  const map = {
+    'single':     'single-wrapper',
+    'cmp-ses':    'cmp-ses-wrapper',
+    'cmp-meth-sb':'cmp-meth-sb-wrapper',
+    'cmp-meth-ov':'cmp-meth-ov-wrapper',
+    'frames':     'frames-wrapper',
+  };
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = (id === map[mode]) ? 'flex' : 'none';
+  });
+}
+
+// ── Frames viewer (slider par volume) ────────────────────────────────────────
+function renderFrames(check) {
+  showWrapper('frames');
+  const slider = document.getElementById('vol-slider');
+  const img    = document.getElementById('frames-img');
+  const lbl    = document.getElementById('vol-label');
+  const n = check.n_frames;
+  slider.max = n - 1;
+  if (+slider.value >= n) slider.value = 0;
+  S.framesDir = check.frames_dir;
+  S.framesN   = n;
+
+  function loadFrame(idx) {
+    const vol = String(idx).padStart(4, '0');
+    img.src = imgSrc(check.frames_dir + '/vol_' + vol + '.png');
+    lbl.textContent = 'vol ' + vol + ' / ' + String(n - 1).padStart(4, '0');
+    slider.value = idx;
+  }
+
+  slider.oninput = e => loadFrame(+e.target.value);
+  document.getElementById('vol-prev').onclick = () => {
+    if (+slider.value > 0) loadFrame(+slider.value - 1);
+  };
+  document.getElementById('vol-next').onclick = () => {
+    if (+slider.value < n - 1) loadFrame(+slider.value + 1);
+  };
+  loadFrame(+slider.value);
+}
+
+function clearViewer() {
+  document.getElementById('view-title').textContent = '← Sélectionner un check';
+  document.getElementById('main-img').src = '';
+}
+
+function updateStatusBadge() {
+  const badge = document.getElementById('view-badge');
+  const val = S.status[statusKey(S.stepKey)];
+  if (!val) { badge.className = 'badge-none'; badge.textContent = ''; return; }
+  badge.className = val.status === 'pass' ? 'badge-pass' : 'badge-fail';
+  badge.textContent = val.status === 'pass' ? '✓ Pass' : '✗ Fail';
+}
+
+// ── Axis buttons ──────────────────────────────────────────────────────────────
+const _AX_LABELS = {axial: 'Axial', sagittal: 'Sagittal', coronal: 'Coronal'};
+const _ALL_AXES  = ['axial', 'sagittal', 'coronal'];
+
+function updateAxButtons(check) {
+  const container = document.getElementById('ax-btns');
+  container.innerHTML = '';
+  if (!check || (check.is_plot && !check.is_html)) return;
+
+  _ALL_AXES.forEach(ax => {
+    const available = check.axes.includes(ax);
+    const btn = mk('button', 'ax-btn', _AX_LABELS[ax]);
+    btn.disabled = !available;
+    btn.classList.toggle('active', ax === S.ax && available);
+    if (available) {
+      btn.addEventListener('click', () => {
+        S.ax = ax;
+        updateAxButtons(check);
+        renderViewer();
+      });
+    }
+    container.appendChild(btn);
+  });
+}
+
+// ── Method compare button state ───────────────────────────────────────────────
+function updateMethCompareBtn() {
+  const btn = document.getElementById('btn-meth-compare');
+  btn.classList.toggle('active', S.cmpMeth);
+}
+
+// ── QC Pass/Fail (step-level) ─────────────────────────────────────────────────
+async function submitQC(status) {
+  if (!S.stepKey) return;
+  const comment = document.getElementById('comment-input').value.trim();
+  const body = {sub: S.sub, ses: S.ses, step_key: S.stepKey, status, comment};
+  if (window._QC) {
+    S.status[statusKey(S.stepKey)] = {status, comment};
+    localStorage.setItem('qcview_status', JSON.stringify(S.status));
+  } else {
+    await fetch('/api/qc', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(body),
+    });
+    S.status[statusKey(S.stepKey)] = {status, comment};
+  }
+  _csvRows = null; // invalidate cache so CSV panel shows fresh data
+  updateStatusBadge();
+  refreshTreeStatusDots();
+  document.getElementById('btn-pass').className = 'qc-btn' + (status==='pass' ? ' active-pass' : '');
+  document.getElementById('btn-fail').className = 'qc-btn' + (status==='fail' ? ' active-fail' : '');
+  showHdrMsg(status === 'pass' ? '✓ Sauvegardé - Pass' : '✗ Sauvegardé - Fail');
+}
+
+function showHdrMsg(msg) {
+  const el = document.getElementById('hdr-status');
+  el.textContent = msg;
+  el.style.color = msg.includes('Pass') ? '#2ea043' : '#da3633';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.textContent = ''; }, 3000);
+}
+
+// ── Description bar ───────────────────────────────────────────────────────────
+function updateDescBar(check) {
+  const bar = document.getElementById('desc-bar');
+  const txt = document.getElementById('desc-text');
+  const desc = check?.description || '';
+  if (!desc) { bar.style.display = 'none'; return; }
+
+  // Split at sentence boundaries before known section keywords
+  const KEYWORDS = ['QC :', 'Réf. :', 'Formule :', 'Zones :', 'Mode :', 'Attendu :',
+                    'Gauche -', 'Droite -'];
+  let html = desc;
+
+  // Add a soft line-break before each keyword (except at start)
+  KEYWORDS.forEach(kw => {
+    const esc = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    html = html.replace(new RegExp('([^>])(' + esc + ')', 'g'),
+      (_, pre, k) => pre + '<br><span class="desc-kw">' + k + '</span>');
+  });
+
+  // Wrap the "Réf." line in muted style
+  html = html.replace(/(<span class="desc-kw">Réf\. :<\/span>)(.*?)(<br>|$)/g,
+    (_, kw, content, br) =>
+      '<span class="desc-ref">' + kw + content + '</span>' + br);
+
+  txt.innerHTML = html;
+  bar.style.display = 'block';
+}
+
+// ── Keyboard navigation ───────────────────────────────────────────────────────
+function onKey(e) {
+  if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+  const check = getCheck(S.sub, S.ses, S.stepKey, S.checkKey);
+  // In frames mode: ArrowLeft/Right navigate volumes
+  if (check?.is_frames) {
+    if (e.key === 'ArrowLeft')  { e.preventDefault(); document.getElementById('vol-prev').click(); return; }
+    if (e.key === 'ArrowRight') { e.preventDefault(); document.getElementById('vol-next').click(); return; }
+  }
+  if (e.key === 'ArrowDown') { e.preventDefault(); selectByFlatIdx(S.flatIdx + 1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); selectByFlatIdx(S.flatIdx - 1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); cycleAxis(-1); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); cycleAxis(1); }
+  else if (e.key === 'p' || e.key === 'P') submitQC('pass');
+  else if (e.key === 'f' || e.key === 'F') submitQC('fail');
+}
+
+function cycleAxis(dir) {
+  const check = getCheck(S.sub, S.ses, S.stepKey, S.checkKey);
+  if (!check || check.is_plot || !check.axes.length) return;
+  const available = _ALL_AXES.filter(ax => check.axes.includes(ax));
+  if (available.length < 2) return;
+  const curIdx = available.indexOf(S.ax);
+  const nextIdx = (curIdx + dir + available.length) % available.length;
+  S.ax = available[nextIdx];
+  updateAxButtons(check);
+  renderViewer();
+}
+
+// ── CSV Panel ─────────────────────────────────────────────────────────────────
+let _csvRows = null;
+let _csvCols = null;
+
+async function openCSVPanel(navId) {
+  // Refresh cache after QC updates (rows set to null by submitQC)
+  if (!_csvRows) {
+    try {
+      const r = await fetch('/api/csv');
+      const d = await r.json();
+      _csvCols = d.columns;
+      _csvRows = d.rows;
+    } catch(e) { _csvCols = []; _csvRows = []; }
+  }
+  document.querySelectorAll('.sb-nav-item').forEach(el =>
+    el.classList.toggle('active', el.id === navId));
+  document.getElementById('tree-panel').style.display = 'none';
+  document.getElementById('viewer').style.display = 'none';
+  document.getElementById('csv-panel').classList.add('visible');
+  renderCSVTable(_csvRows);
+}
+
+function hideCSVPanel() {
+  document.getElementById('csv-panel').classList.remove('visible');
+  document.getElementById('tree-panel').style.display = '';
+  document.getElementById('viewer').style.display = '';
+  document.querySelectorAll('.sb-nav-item').forEach(el => el.classList.remove('active'));
+}
+
+function renderCSVTable(rows) {
+  const filterVal = document.getElementById('csv-filter').value.toLowerCase();
+  const filtered = filterVal
+    ? (rows || []).filter(row => Object.values(row).some(v => String(v).toLowerCase().includes(filterVal)))
+    : (rows || []);
+
+  const thead = document.getElementById('csv-thead');
+  const tbody = document.getElementById('csv-tbody');
+  thead.innerHTML = '';
+  tbody.innerHTML = '';
+
+  if (!_csvCols || !_csvCols.length) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.textContent = 'Aucune donnée CSV disponible';
+    td.style.cssText = 'color:#6e7681;padding:20px';
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+    return;
+  }
+
+  const hrow = document.createElement('tr');
+  _csvCols.forEach(col => {
+    const th = document.createElement('th');
+    th.textContent = col;
+    hrow.appendChild(th);
+  });
+  thead.appendChild(hrow);
+
+  filtered.forEach(row => {
+    const tr = document.createElement('tr');
+    _csvCols.forEach(col => {
+      const td = document.createElement('td');
+      const val = row[col] || '';
+      td.textContent = val;
+      if (col === 'status') {
+        if (val === 'pass') td.className = 'csv-status-pass';
+        else if (val === 'fail') td.className = 'csv-status-fail';
+      }
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function mk(tag, cls='', text='') {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text) el.textContent = text;
+  return el;
+}
+</script>
+</body>
+</html>

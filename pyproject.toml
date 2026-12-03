@@ -1,0 +1,23 @@
+[project]
+name = "qcview"
+version = "0.1.0"
+description = "Visualisation et suivi (statut, commentaire) des fichiers de contrôle qualité d'un pipeline"
+readme = "README.md"
+requires-python = ">=3.10"     # bibliothèque : le projet qui l'utilise fixe sa version de Python
+dependencies = [
+    "flask>=3.0",
+]
+
+[project.scripts]
+qcview = "qcview.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["qcview"]
+
+[tool.uv]
+# Environnement de développement de qcview : Python géré par uv (.python-version)
+python-preference = "only-managed"
