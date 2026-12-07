@@ -503,10 +503,11 @@ function imgSrc(path) {
 
 function getImagePath(check, ax, meth) {
   if (!check) return null;
-  if (check.is_plot) return check.item ? check.item.path : null;
   if (check.has_methods && meth) {
-    return ((check.images_by_method||{})[meth]||{})[ax]?.path || null;
+    const byAx = (check.images_by_method||{})[meth] || {};
+    return (check.is_plot ? byAx.plot : byAx[ax])?.path || null;
   }
+  if (check.is_plot) return check.item ? check.item.path : null;
   return (check.images||{})[ax]?.path || null;
 }
 

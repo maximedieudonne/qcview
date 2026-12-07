@@ -18,6 +18,7 @@ Structure renvoyée :
           {   # plusieurs variantes (meth-…)
             "key": "QC-overlay", "has_methods": true, "methods": ["nostep3", "sct123"],
             "images_by_method": {"nostep3": {"axial": {"id": "…", "path": "…"}}, …},
+            # graphique sans axe à variantes : {"geom": {"plot": {"id", "path"}}, …}
           },
           {   # graphique sans axe        → "item": {"id", "type": "image", "path"}
               # page HTML                 → "is_html": true, "item" ou "html_by_ax"
@@ -181,9 +182,12 @@ def collect(qc_dir: Path, meta: StepsMeta, sessions: Optional[Selection] = None)
                         "axes": axes,
                     }
                     if has_methods:
+                        # Graphique sans axe : clé « plot » (sinon la clé serait None, illisible côté page)
                         check_d["images_by_method"] = {
                             meth: {
-                                q.ax: {"id": f"{step_key}__{check_key}__{meth}__{q.ax}", "path": p}
+                                (q.ax or "plot"): {
+                                    "id": f"{step_key}__{check_key}__{meth}__{q.ax or 'plot'}", "path": p
+                                }
                                 for q, p in png_items
                                 if q.meth == meth
                             }
