@@ -18,7 +18,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from .index import collect
+from .index import Selection, collect
 from .review import COLUMNS, REVIEW_FILE, load_review, review_key, save_review
 from .steps import StepsMeta
 
@@ -31,15 +31,16 @@ def _template(title: str) -> str:
     return html.replace("__TITLE__", title)
 
 
-def create_app(qc_dir: Path, review_csv: Optional[Path] = None, title: str = DEFAULT_TITLE):
-    """Application Flask pour le dossier QC ``qc_dir``."""
+def create_app(qc_dir: Path, review_csv: Optional[Path] = None, title: str = DEFAULT_TITLE,
+               sessions: Optional[Selection] = None):
+    """Application Flask pour le dossier QC ``qc_dir`` (``sessions`` : voir index.load_sessions)."""
     from flask import Flask, abort, jsonify, request, send_file
 
     qc_dir = Path(qc_dir).resolve()
     review_csv = Path(review_csv) if review_csv else qc_dir / REVIEW_FILE
     app = Flask(__name__)
 
-    data = collect(qc_dir, StepsMeta.load(qc_dir))
+    data = collect(qc_dir, StepsMeta.load(qc_dir), sessions)
     status = load_review(review_csv)
     page = _template(title)
 
@@ -95,6 +96,7 @@ def run_server(
     port: int = 5050,
     review_csv: Optional[Path] = None,
     title: str = DEFAULT_TITLE,
+    sessions: Optional[Selection] = None,
 ) -> None:
     """Lance le serveur (Ctrl+C pour arrêter)."""
     qc_dir = Path(qc_dir).resolve()
@@ -102,12 +104,15 @@ def run_server(
     print(f"\n  {title}  →  http://{host}:{port}")
     print(f"  Dossier QC : {qc_dir}")
     print(f"  Suivi      : {review_csv}")
+    if sessions is not None:
+        print(f"  Sélection  : {len(sessions)} entrée(s)")
     print("  Ctrl+C pour arrêter\n")
-    app = create_app(qc_dir, review_csv, title)
+    app = create_app(qc_dir, review_csv, title, sessions)
     app.run(host=host, port=port, debug=False, use_reloader=False)
 
 
-def export_html(qc_dir: Path, output: Optional[Path] = None, title: str = DEFAULT_TITLE) -> Path:
+def export_html(qc_dir: Path, output: Optional[Path] = None, title: str = DEFAULT_TITLE,
+                sessions: Optional[Selection] = None) -> Path:
     """
     Rapport HTML autonome (sans serveur), à ouvrir dans un navigateur.
 
@@ -117,7 +122,7 @@ def export_html(qc_dir: Path, output: Optional[Path] = None, title: str = DEFAUL
     """
     qc_dir = Path(qc_dir).resolve()
     output = Path(output) if output else qc_dir / "QC_report.html"
-    data = collect(qc_dir, StepsMeta.load(qc_dir))
+    data = collect(qc_dir, StepsMeta.load(qc_dir), sessions)
     script = (
         "<script>\nwindow._QC = {\n"
         f"  data: {json.dumps(data, ensure_ascii=False)}\n"

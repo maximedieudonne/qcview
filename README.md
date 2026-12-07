@@ -40,7 +40,13 @@ uv run qcview --help
 uv run qcview serve <dossier_qc>                 # webapp sur http://127.0.0.1:5050
 uv run qcview serve <dossier_qc> --port 5060 --title "SpinalFlow QC"
 uv run qcview export <dossier_qc>                # rapport HTML autonome (sans serveur)
+uv run qcview serve <dossier_qc> --sessions selection.txt   # seulement les sessions listées
 ```
+
+`--sessions` (serve et export) limite l'affichage aux sujets ou sessions
+listés dans un fichier texte, une entrée par ligne : `sub-X` (toutes ses
+sessions) ou `sub-X ses-Y`. Les lignes vides ou commençant par `#` sont
+ignorées. Les fichiers ne sont ni déplacés ni supprimés.
 
 `<dossier_qc>` contient un sous-dossier par sujet (`sub-*/`), et
 facultativement `qc_steps.json`. Les revues sont enregistrées dans

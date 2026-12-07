@@ -34,7 +34,7 @@ Les chemins sont relatifs au dossier QC.
 
 from collections import OrderedDict
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Optional, Set, Tuple
 
 from .naming import parse_qc_filename, parse_qc_frames_folder
 from .steps import StepsMeta
@@ -42,8 +42,34 @@ from .steps import StepsMeta
 _AXES_ORDER = ("axial", "sagittal", "coronal")
 
 
-def collect(qc_dir: Path, meta: StepsMeta) -> Dict:
-    """Parcourt <qc_dir>/sub-*/ et renvoie la structure décrite en tête de module."""
+# Sélection de sessions : {(sub, ses)} ; ses = "*" pour toutes les sessions du sujet
+Selection = Set[Tuple[str, str]]
+
+
+def load_sessions(path: Path) -> Selection:
+    """
+    Lit un fichier de sélection : une ligne par sujet (« sub-X ») ou par
+    session (« sub-X ses-Y », séparés par des espaces ou une tabulation).
+    Les lignes vides et celles qui commencent par « # » sont ignorées.
+    """
+    selection: Selection = set()
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        fields = line.split()
+        if not fields or fields[0].startswith("#"):
+            continue
+        selection.add((fields[0], fields[1] if len(fields) > 1 else "*"))
+    return selection
+
+
+def _selected(selection: Optional[Selection], sub: str, ses: str) -> bool:
+    return selection is None or (sub, ses) in selection or (sub, "*") in selection
+
+
+def collect(qc_dir: Path, meta: StepsMeta, sessions: Optional[Selection] = None) -> Dict:
+    """
+    Parcourt <qc_dir>/sub-*/ et renvoie la structure décrite en tête de module.
+    ``sessions`` (voir load_sessions) limite l'index aux sessions listées.
+    """
     qc_dir = Path(qc_dir)
     data: Dict = {}
     if not qc_dir.exists():
@@ -79,10 +105,15 @@ def collect(qc_dir: Path, meta: StepsMeta) -> Dict:
         if not parsed and not parsed_frames:
             continue
 
-        sessions = sorted({q.ses for q, _, _h in parsed} | {q.ses for q, _, _ in parsed_frames})
-        data[sub] = {"sessions": sessions}
+        parsed = [x for x in parsed if _selected(sessions, sub, x[0].ses)]
+        parsed_frames = [x for x in parsed_frames if _selected(sessions, sub, x[0].ses)]
+        if not parsed and not parsed_frames:
+            continue
 
-        for ses in sessions:
+        sub_sessions = sorted({q.ses for q, _, _h in parsed} | {q.ses for q, _, _ in parsed_frames})
+        data[sub] = {"sessions": sub_sessions}
+
+        for ses in sub_sessions:
             ses_items = [(q, p, is_html) for q, p, is_html in parsed if q.ses == ses]
 
             # Regroupement par étape puis par contrôle
