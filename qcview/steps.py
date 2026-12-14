@@ -19,6 +19,7 @@ avec son nom brut, en gris. Sans fichier, la webapp fonctionne quand même.
 """
 
 import json
+import os
 from pathlib import Path
 from typing import Dict, Optional
 
@@ -64,5 +65,10 @@ def write_steps(qc_dir: Path, steps: Dict[str, dict]) -> Path:
     current = StepsMeta.load(qc_dir).steps
     current.update(steps)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"steps": current}, indent=2, ensure_ascii=False), encoding="utf-8")
+    # Écriture atomique (fichier temporaire puis os.replace) : plusieurs jobs
+    # SLURM écrivent ce fichier en parallèle, un lecteur ne doit jamais voir un
+    # fichier à moitié écrit.
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps({"steps": current}, indent=2, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, path)
     return path
